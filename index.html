@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自媒體成效儀表板｜遠雄房地產</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f7f6f2; --surface:#ffffff; --surface-2:#f1f0eb; --line:#e3e1da;
+  --text:#191919; --text-2:#555; --text-3:#888;
+  --brand:#2f5d50;
+  --fb:#257de0; --ig:#f47230; --yt:#00b894; --tt:#f2a600;
+  --cur:#257de0; --prev:#8a8a8a;
+  --up:#006c10; --down:#c0392b;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --bg:#121212; --surface:#191919; --surface-2:#222; --line:#333;
+    --text:#efefef; --text-2:#c2c2c2; --text-3:#8c8c8c; --brand:#7fb8a6;
+    --fb:#338ced; --ig:#e76624; --yt:#00a888; --tt:#d28e05;
+    --cur:#338ced; --prev:#9c9c9c; --up:#4cc35e; --down:#eb6263;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",-apple-system,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.eyebrow{color:var(--brand);font-size:12px;font-weight:700;letter-spacing:.05em}
+h1{margin:2px 0 0;font-size:24px}
+.updated{color:var(--text-3);font-size:12px}
+h2{font-size:15px;margin:0 0 4px}
+.desc{color:var(--text-3);font-size:12px;margin:0 0 12px}
+section{margin-top:28px}
+
+.filters{position:sticky;top:0;z-index:10;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:18px 24px;align-items:flex-start}
+.fg{display:flex;flex-direction:column;gap:6px}
+.fg>label,.fg .lab{font-size:11px;color:var(--text-3);font-weight:700}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input[type=date],select{font:inherit;font-size:13px;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.chip{font:inherit;font-size:12px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);cursor:pointer}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.quick{font-size:11.5px;padding:3px 9px}
+.toggle{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);cursor:pointer}
+
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.kpi .l{font-size:12px;color:var(--text-3)}
+.kpi .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .c{font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.up{color:var(--up);font-weight:700}.down{color:var(--down);font-weight:700}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--text-2);margin:4px 0 6px}
+.legend i{display:inline-block;width:16px;height:0;border-top:2px solid;margin-right:6px;vertical-align:4px}
+.legend i.dash{border-top-style:dashed}
+.legend i.box{width:10px;height:10px;border:0;border-radius:2px;vertical-align:0}
+.chart{position:relative}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.grid{stroke:var(--line)}
+.ax{fill:var(--text-3);font-size:10.5px}
+.tip{position:absolute;pointer-events:none;background:var(--text);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:6px;white-space:nowrap;opacity:0;transform:translate(-50%,-110%);font-variant-numeric:tabular-nums;z-index:5}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--text-3);font-weight:700;font-size:11.5px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.sort{cursor:pointer}th.sort.on{color:var(--text)}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.t{max-width:380px}
+td.t a{color:var(--text);text-decoration:none}
+td.t a:hover{text-decoration:underline}
+.pdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.bar{position:relative;min-width:110px}
+.bar span{position:absolute;left:0;top:7px;bottom:7px;border-radius:0 4px 4px 0;background:var(--cur);opacity:.25}
+.bar b{position:relative;font-weight:400}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--surface-2);color:var(--text-2);margin-right:4px;white-space:nowrap}
+.empty{padding:20px;text-align:center;color:var(--text-3)}
+.notes{font-size:12.5px;color:var(--text-2)}
+.notes li{margin-bottom:6px}
+.warn{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12.5px;color:var(--text-2);margin-top:10px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.filters{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">遠雄房地產 · 自媒體成效 BI</div>
+      <h1>自媒體成效儀表板</h1>
+    </div>
+    <div class="updated" id="updated">載入中…</div>
+  </header>
+
+  <div class="filters">
+    <div class="fg">
+      <span class="lab">發布期間</span>
+      <div class="row">
+        <input type="date" id="from"> <span style="color:var(--text-3)">至</span> <input type="date" id="to">
+      </div>
+      <div class="row" id="quick"></div>
+    </div>
+    <div class="fg"><span class="lab">平台</span><div class="row" id="fPlat"></div></div>
+    <div class="fg"><span class="lab">格式</span><div class="row" id="fFmt"></div></div>
+    <div class="fg"><span class="lab">內容類型</span><div class="row" id="fType"></div></div>
+    <div class="fg"><label for="fProj">建案</label><select id="fProj"></select></div>
+    <div class="fg"><span class="lab">比較</span><label class="toggle"><input type="checkbox" id="yoy" checked> 對比去年同期</label><label class="toggle"><input type="checkbox" id="noAd" checked> 排除投廣告貼文</label></div>
+  </div>
+  <div id="ytWarn"></div>
+
+  <section>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section>
+    <h2>貼文點擊成效</h2>
+    <p class="desc">點擊率 = 點擊數 ÷ 觸及人數。點擊數優先採用 Meta 匯出的「點擊」欄位，沒有的話用 Google Sheet「短網址點擊」工作表依文案裡的 fgrealty.tw 短網址對應</p>
+    <div id="clickBox"></div>
+  </section>
+
+  <section>
+    <div class="grid2">
+      <div class="card">
+        <h2>月觀看次數</h2>
+        <p class="desc">依發布月份加總，每篇的觀看為截至匯出日的累計數字</p>
+        <div class="legend" id="lgViews"></div>
+        <div class="chart"><svg id="chViews" viewBox="0 0 520 240"></svg><div class="tip" id="tipViews"></div></div>
+      </div>
+      <div class="card">
+        <h2>月發文數</h2>
+        <p class="desc">依發布月份計算篇數</p>
+        <div class="legend" id="lgPosts"></div>
+        <div class="chart"><svg id="chPosts" viewBox="0 0 520 240"></svg><div class="tip" id="tipPosts"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>平台比較</h2>
+    <p class="desc">互動率 = 互動數 ÷ 觸及人數（FB、IG）。各平台的「互動」定義不同，互動率只適合同平台內比較。</p>
+    <div class="tbl"><table id="tPlat"></table></div>
+  </section>
+
+  <section>
+    <h2>格式比較</h2>
+    <p class="desc">短影音 = 60 秒以內的影片；長影音 = 超過 60 秒；貼文 = 相片、連結、輪播、文字</p>
+    <div class="tbl"><table id="tFmt"></table></div>
+  </section>
+
+  <section>
+    <h2>建案別成效</h2>
+    <p class="desc">只計「建案」類型的貼文與影片。建案由文案關鍵字自動判斷，規則在 Google Sheet 的「建案清單」</p>
+    <div class="tbl"><table id="tProj"></table></div>
+  </section>
+
+  <section>
+    <h2>主題 × 平台</h2>
+    <p class="desc">只計「內容行銷」類型，數字為觀看次數（篇數）。主題由文案關鍵字自動判斷，僅供趨勢參考</p>
+    <div class="tbl"><table id="tTopic"></table></div>
+  </section>
+
+  <section>
+    <h2>貼文與影片排行</h2>
+    <p class="desc">點欄位名稱切換排序；點標題開啟原貼文</p>
+    <div class="tbl"><table id="tTop"></table></div>
+  </section>
+
+  <section>
+    <h2>資料說明</h2>
+    <div class="card notes"><ul id="notes"></ul></div>
+  </section>
+</div>
+
+<script>
+const PLATS=[["FB","Facebook","--fb"],["IG","Instagram","--ig"],["YT","YouTube","--yt"],["TikTok","TikTok","--tt"]];
+const FMTS=["短影音","長影音","貼文"];
+const TYPES=["全部","內容行銷","建案"];
+const DATA_URLS=["https://raw.githubusercontent.com/catmint4/socialmedia/main/data/posts.json","data/posts.json"];
+const S={plat:new Set(["FB","IG","YT","TikTok"]),fmt:new Set(FMTS),type:"全部",proj:"",yoy:true,noAd:true,from:"",to:"",sort:"views",topN:30,csort:"clicks"};
+let D=null;
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtN=v=>v==null||isNaN(v)?"–":Math.round(v).toLocaleString("zh-TW");
+const fmtK=v=>v>=10000?(+(v/10000).toFixed(1))+"萬":(+v.toFixed(1)).toLocaleString("zh-TW");
+const pct=v=>v==null||!isFinite(v)?"–":(v*100).toFixed(1)+"%";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sum=(a,k)=>a.reduce((t,p)=>t+(p[k]||0),0);
+const has=(a,k)=>a.some(p=>p[k]!=null);
+const median=a=>{const v=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!v.length)return null;const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2};
+const shiftYear=(d,n)=>{const [y,m,dd]=d.split("-");return `${+y+n}-${m}-${dd}`};
+const platColor=p=>css((PLATS.find(x=>x[0]===p)||[])[2]||"--text-3");
+
+function delta(cur,prev){
+  if(!S.yoy)return "";
+  if(prev==null||prev===0)return `<div class="c">去年同期 ${fmtN(prev)}</div>`;
+  const r=(cur-prev)/prev, cls=r>=0?"up":"down", arrow=r>=0?"▲":"▼";
+  return `<div class="c">去年同期 ${fmtN(prev)}　<span class="${cls}">${arrow} ${Math.abs(r*100).toFixed(1)}%</span></div>`;
+}
+
+function base(p){
+  if(!S.plat.has(p.platform))return false;
+  if(!S.fmt.has(p.format))return false;
+  if(S.type!=="全部"&&p.type!==S.type)return false;
+  if(S.proj&&p.project!==S.proj)return false;
+  if(S.noAd&&p.ad)return false;
+  return !!p.date;
+}
+function inRange(p,from,to){return p.date>=from&&p.date<=to}
+function current(){return D.posts.filter(p=>base(p)&&inRange(p,S.from,S.to))}
+function previous(){return D.posts.filter(p=>base(p)&&inRange(p,shiftYear(S.from,-1),shiftYear(S.to,-1)))}
+
+function stats(a){
+  const social=a.filter(p=>p.platform==="FB"||p.platform==="IG");
+  const reach=sum(social,"reach"), eng=sum(social,"eng");
+  return {n:a.length,views:sum(a,"views"),reach,eng,rate:reach?eng/reach:null,med:median(a.map(p=>p.views))};
+}
+
+/* ---------- filters ---------- */
+function buildFilters(){
+  $("fPlat").innerHTML=PLATS.map(([k,n,c])=>`<button class="chip" data-k="${k}"><span class="dot" style="background:var(${c})"></span>${n}</button>`).join("");
+  $("fFmt").innerHTML=FMTS.map(k=>`<button class="chip" data-k="${k}">${k}</button>`).join("");
+  $("fType").innerHTML=TYPES.map(k=>`<button class="chip" data-k="${k}">${k}</button>`).join("");
+  const maxD=D.posts.reduce((m,p)=>p.date&&p.date>m?p.date:m,"");
+  const y=maxD.slice(0,4);
+  const quick=[["今年至今",`${y}-01-01`,maxD],[`${y-1} 全年`,`${y-1}-01-01`,`${y-1}-12-31`],["近 3 個月",(()=>{const d=new Date(maxD);d.setMonth(d.getMonth()-3);return d.toISOString().slice(0,10)})(),maxD]];
+  $("quick").innerHTML=quick.map(([n,f,t])=>`<button class="chip quick" data-f="${f}" data-t="${t}">${n}</button>`).join("");
+  S.from=`${y}-01-01`;S.to=maxD;
+  $("fPlat").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const k=b.dataset.k;S.plat.has(k)&&S.plat.size>1?S.plat.delete(k):S.plat.add(k);render()};
+  $("fFmt").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const k=b.dataset.k;S.fmt.has(k)&&S.fmt.size>1?S.fmt.delete(k):S.fmt.add(k);render()};
+  $("fType").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;S.type=b.dataset.k;if(S.type==="內容行銷")S.proj="";render()};
+  $("fProj").onchange=e=>{S.proj=e.target.value;if(S.proj)S.type="建案";render()};
+  $("quick").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;S.from=b.dataset.f;S.to=b.dataset.t;render()};
+  $("from").onchange=e=>{S.from=e.target.value;render()};
+  $("to").onchange=e=>{S.to=e.target.value;render()};
+  $("yoy").onchange=e=>{S.yoy=e.target.checked;render()};
+  $("noAd").onchange=e=>{S.noAd=e.target.checked;render()};
+}
+function syncFilters(){
+  document.querySelectorAll("#fPlat .chip").forEach(b=>b.classList.toggle("on",S.plat.has(b.dataset.k)));
+  document.querySelectorAll("#fFmt .chip").forEach(b=>b.classList.toggle("on",S.fmt.has(b.dataset.k)));
+  document.querySelectorAll("#fType .chip").forEach(b=>b.classList.toggle("on",S.type===b.dataset.k));
+  document.querySelectorAll("#quick .chip").forEach(b=>b.classList.toggle("on",b.dataset.f===S.from&&b.dataset.t===S.to));
+  $("from").value=S.from;$("to").value=S.to;
+  const projs={};D.posts.filter(p=>p.project&&S.plat.has(p.platform)&&S.fmt.has(p.format)&&p.date&&p.date>=shiftYear(S.from,-1)&&p.date<=S.to).forEach(p=>projs[p.project]=(projs[p.project]||0)+1);
+  const list=Object.entries(projs).sort((a,b)=>b[1]-a[1]);
+  if(S.proj&&!projs[S.proj])list.unshift([S.proj,0]);
+  $("fProj").innerHTML=`<option value="">全部建案</option>`+list.map(([k,n])=>`<option value="${esc(k)}"${k===S.proj?" selected":""}>${esc(k)}（${n}）</option>`).join("");
+}
+
+/* ---------- KPI ---------- */
+function renderKpis(cur,prev){
+  const a=stats(cur),b=stats(prev);
+  const items=[["發文數",a.n,b.n],["觀看次數",a.views,b.views],["觸及人數（FB+IG）",a.reach,b.reach],["互動數（FB+IG）",a.eng,b.eng],["每篇觀看中位數",a.med,b.med]];
+  $("kpis").innerHTML=items.map(([l,v,p])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${fmtN(v)}</div>${delta(v,p)}</div>`).join("");
+}
+
+/* ---------- charts ---------- */
+function months(from,to){const out=[];let [y,m]=from.split("-").map(Number);const [ty,tm]=to.split("-").map(Number);while(y<ty||(y===ty&&m<=tm)){out.push(`${y}-${String(m).padStart(2,"0")}`);m++;if(m>12){m=1;y++}}return out}
+function byMonth(a,k){const o={};a.forEach(p=>{const mm=p.date.slice(0,7);o[mm]=(o[mm]||0)+(k?(p[k]||0):1)});return o}
+function niceMax(v){if(v<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(v)));const f=v/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e}
+
+function chart(svgId,tipId,lgId,ms,curMap,prevMap,kind,unit){
+  const svg=$(svgId),tip=$(tipId),W=520,H=240,L=46,R=12,T=12,B=28,pw=W-L-R,ph=H-T-B;
+  const cur=ms.map(m=>curMap[m]||0), prev=ms.map(m=>prevMap[shiftYear(m+"-01",-1).slice(0,7)]||0);
+  const max=Math.max(niceMax(Math.max(...cur,...(S.yoy?prev:[0]),1)),4);
+  const y=v=>T+ph-(v/max)*ph, step=pw/Math.max(ms.length,1), x=i=>L+step*i+step/2;
+  const cC=css("--cur"),cP=css("--prev"),surf=css("--surface");
+  let g="";
+  for(let i=0;i<=4;i++){const v=max*i/4;g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L-6}" y="${y(v)+3.5}" text-anchor="end">${fmtK(v)}</text>`}
+  const every=Math.ceil(ms.length/12);
+  ms.forEach((m,i)=>{if(i%every===0)g+=`<text class="ax" x="${x(i)}" y="${H-8}" text-anchor="middle">${+m.slice(5)}月${ms.length>12&&m.endsWith("-01")?"·"+m.slice(2,4):""}</text>`});
+  if(kind==="line"){
+    const path=arr=>arr.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    if(S.yoy)g+=`<path d="${path(prev)}" fill="none" stroke="${cP}" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+    g+=`<path d="${path(cur)}" fill="none" stroke="${cC}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    cur.forEach((v,i)=>g+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${cC}" stroke="${surf}" stroke-width="2"/>`);
+  }else{
+    const bw=Math.min(18,(step-6)/(S.yoy?2:1));
+    ms.forEach((m,i)=>{
+      const xs=S.yoy?[x(i)-bw-1,x(i)+1]:[x(i)-bw/2];
+      if(S.yoy)g+=bar(xs[0],bw,prev[i],y,cP);
+      g+=bar(xs[S.yoy?1:0],bw,cur[i],y,cC);
+    });
+  }
+  g+=`<line x1="${L}" x2="${W-R}" y1="${T+ph}" y2="${T+ph}" stroke="${css("--text-3")}"/>`;
+  g+=`<line id="${svgId}-cross" x1="0" x2="0" y1="${T}" y2="${T+ph}" stroke="${css("--text-3")}" stroke-dasharray="2 3" opacity="0"/>`;
+  ms.forEach((m,i)=>g+=`<rect x="${L+step*i}" y="${T}" width="${step}" height="${ph}" fill="transparent" data-i="${i}"/>`);
+  svg.innerHTML=g;
+  $(lgId).innerHTML=`<span><i class="${kind==="line"?"":"box"}" style="${kind==="line"?"border-color":"background"}:${cC}"></i>本期</span>`+(S.yoy?`<span><i class="${kind==="line"?"dash":"box"}" style="${kind==="line"?"border-color":"background"}:${cP}"></i>去年同期</span>`:"");
+  const cross=$(`${svgId}-cross`);
+  svg.onmousemove=e=>{const r=e.target.closest("rect[data-i]");if(!r){tip.style.opacity=0;cross.setAttribute("opacity",0);return}
+    const i=+r.dataset.i, box=svg.getBoundingClientRect(), sc=box.width/W;
+    cross.setAttribute("x1",x(i));cross.setAttribute("x2",x(i));cross.setAttribute("opacity",1);
+    tip.innerHTML=`<b>${ms[i].replace("-","年")}月</b><br>本期 ${fmtN(cur[i])} ${unit}`+(S.yoy?`<br>去年同期 ${fmtN(prev[i])} ${unit}`:"");
+    tip.style.left=(x(i)*sc)+"px";tip.style.top=(Math.min(y(cur[i]),S.yoy?y(prev[i]):9e9)*sc)+"px";tip.style.opacity=1};
+  svg.onmouseleave=()=>{tip.style.opacity=0;cross.setAttribute("opacity",0)};
+}
+function bar(x0,w,v,y,c){if(!v)return "";const top=y(v),bot=y(0),h=Math.max(bot-top,1),r=Math.min(4,w/2,h);
+  return `<path d="M${x0},${bot}V${top+r}Q${x0},${top} ${x0+r},${top}H${x0+w-r}Q${x0+w},${top} ${x0+w},${top+r}V${bot}Z" fill="${c}"/>`}
+
+/* ---------- tables ---------- */
+function barCell(v,max){return `<td class="n bar"><span style="width:${max?Math.max(2,v/max*100):0}%"></span><b>${fmtN(v)}</b></td>`}
+function yoyCell(cur,prev){if(!S.yoy)return "";if(!prev)return `<td class="n">–</td>`;const r=(cur-prev)/prev;return `<td class="n"><span class="${r>=0?"up":"down"}">${r>=0?"▲":"▼"} ${Math.abs(r*100).toFixed(0)}%</span></td>`}
+
+function renderPlat(cur,prev){
+  const rows=PLATS.filter(([k])=>S.plat.has(k)).map(([k,n])=>{const a=cur.filter(p=>p.platform===k),b=prev.filter(p=>p.platform===k);return {k,n,a:stats(a),b:stats(b),soc:k==="FB"||k==="IG"}});
+  const max=Math.max(...rows.map(r=>r.a.views),1);
+  $("tPlat").innerHTML=`<tr><th>平台</th><th class="n">篇數</th><th class="n">觀看次數</th><th class="n">每篇中位數</th><th class="n">觸及人數</th><th class="n">互動數</th><th class="n">互動率</th>${S.yoy?'<th class="n">去年同期觀看</th><th class="n">觀看年增</th>':""}</tr>`+
+   rows.map(r=>`<tr><td><span class="pdot" style="background:${platColor(r.k)}"></span>${r.n}</td><td class="n">${r.a.n}</td>${barCell(r.a.views,max)}<td class="n">${fmtN(r.a.med)}</td><td class="n">${r.soc?fmtN(r.a.reach):"–"}</td><td class="n">${r.soc?fmtN(r.a.eng):"–"}</td><td class="n">${r.soc?pct(r.a.rate):"–"}</td>${S.yoy?`<td class="n">${fmtN(r.b.views)}</td>${yoyCell(r.a.views,r.b.views)}`:""}</tr>`).join("");
+}
+function renderFmt(cur,prev){
+  const plats=PLATS.filter(([k])=>S.plat.has(k));
+  const rows=FMTS.filter(f=>S.fmt.has(f)).map(f=>{const a=cur.filter(p=>p.format===f),b=prev.filter(p=>p.format===f);return {f,a,b}});
+  $("tFmt").innerHTML=`<tr><th>格式</th><th class="n">篇數</th><th class="n">觀看次數</th><th class="n">每篇中位數</th>${plats.map(([k,n])=>`<th class="n"><span class="pdot" style="background:${platColor(k)}"></span>${n}</th>`).join("")}${S.yoy?'<th class="n">去年同期觀看</th><th class="n">觀看年增</th>':""}</tr>`+
+   rows.map(r=>`<tr><td>${r.f}</td><td class="n">${r.a.length}</td><td class="n">${fmtN(sum(r.a,"views"))}</td><td class="n">${fmtN(median(r.a.map(p=>p.views)))}</td>${plats.map(([k])=>{const x=r.a.filter(p=>p.platform===k);return `<td class="n">${x.length?fmtN(sum(x,"views"))+` <span style="color:var(--text-3)">(${x.length})</span>`:"–"}</td>`}).join("")}${S.yoy?`<td class="n">${fmtN(sum(r.b,"views"))}</td>${yoyCell(sum(r.a,"views"),sum(r.b,"views"))}`:""}</tr>`).join("");
+}
+function renderProj(cur,prev){
+  const a=cur.filter(p=>p.type==="建案"),b=prev.filter(p=>p.type==="建案");
+  if(!a.length){$("tProj").innerHTML=`<tr><td class="empty">這個篩選條件下沒有建案貼文</td></tr>`;return}
+  const g={};a.forEach(p=>(g[p.project]=g[p.project]||[]).push(p));
+  const rows=Object.entries(g).map(([k,v])=>({k,v,views:sum(v,"views"),prev:sum(b.filter(p=>p.project===k),"views")})).sort((x,y)=>y.views-x.views);
+  const max=Math.max(...rows.map(r=>r.views),1);
+  $("tProj").innerHTML=`<tr><th>建案</th><th class="n">篇數</th><th>平台／格式</th><th class="n">觀看次數</th><th class="n">互動數（FB+IG）</th><th>觀看最高的一篇</th>${S.yoy?'<th class="n">去年同期觀看</th>':""}</tr>`+
+   rows.map(r=>{const top=r.v.slice().sort((x,y)=>(y.views||0)-(x.views||0))[0];
+     const pf=PLATS.map(([k])=>{const n=r.v.filter(p=>p.platform===k).length;return n?`<span class="tag"><span class="pdot" style="background:${platColor(k)}"></span>${k} ${n}</span>`:""}).join("")+FMTS.map(f=>{const n=r.v.filter(p=>p.format===f).length;return n?`<span class="tag">${f} ${n}</span>`:""}).join("");
+     return `<tr><td><a href="#" data-proj="${esc(r.k)}" style="color:var(--text)">${esc(r.k)}</a></td><td class="n">${r.v.length}</td><td>${pf}</td>${barCell(r.views,max)}<td class="n">${fmtN(sum(r.v.filter(p=>p.platform!=="YT"),"eng"))}</td><td class="t"><a href="${esc(top.link)}" target="_blank" rel="noopener">${esc(top.title)}</a></td>${S.yoy?`<td class="n">${fmtN(r.prev)}</td>`:""}</tr>`}).join("");
+  $("tProj").onclick=e=>{const l=e.target.closest("[data-proj]");if(!l)return;e.preventDefault();S.proj=l.dataset.proj;S.type="建案";render();window.scrollTo({top:0,behavior:"smooth"})};
+}
+function renderTopic(cur){
+  const a=cur.filter(p=>p.type==="內容行銷"),plats=PLATS.filter(([k])=>S.plat.has(k));
+  if(!a.length){$("tTopic").innerHTML=`<tr><td class="empty">這個篩選條件下沒有內容行銷貼文</td></tr>`;return}
+  const topics=[...new Set(a.map(p=>p.topic))].sort((x,y)=>sum(a.filter(p=>p.topic===y),"views")-sum(a.filter(p=>p.topic===x),"views"));
+  $("tTopic").innerHTML=`<tr><th>主題</th>${plats.map(([k,n])=>`<th class="n"><span class="pdot" style="background:${platColor(k)}"></span>${n}</th>`).join("")}<th class="n">合計</th></tr>`+
+   topics.map(t=>{const x=a.filter(p=>p.topic===t);return `<tr><td>${esc(t)}</td>${plats.map(([k])=>{const y=x.filter(p=>p.platform===k);return `<td class="n">${y.length?fmtN(sum(y,"views"))+` <span style="color:var(--text-3)">(${y.length})</span>`:"–"}</td>`}).join("")}<td class="n"><b>${fmtN(sum(x,"views"))}</b></td></tr>`}).join("");
+}
+function renderTop(cur){
+  const key={views:p=>p.views||0,eng:p=>p.eng||0,rate:p=>p.reach?(p.eng||0)/p.reach:-1,date:p=>p.date};
+  const rows=cur.slice().sort((a,b)=>{const x=key[S.sort](a),y=key[S.sort](b);return x<y?1:x>y?-1:0}).slice(0,S.topN);
+  const th=(k,l)=>`<th class="n sort${S.sort===k?" on":""}" data-s="${k}">${l}${S.sort===k?" ▼":""}</th>`;
+  $("tTop").innerHTML=`<tr><th></th><th class="sort${S.sort==="date"?" on":""}" data-s="date">日期${S.sort==="date"?" ▼":""}</th><th>平台</th><th>格式／類型</th><th>標題</th>${th("views","觀看")}<th class="n">觸及</th>${th("eng","互動")}${th("rate","互動率")}<th>短網址</th></tr>`+
+   (rows.length?rows.map((p,i)=>`<tr><td class="n" style="color:var(--text-3)">${i+1}</td><td style="white-space:nowrap">${p.date}</td><td style="white-space:nowrap"><span class="pdot" style="background:${platColor(p.platform)}"></span>${p.platform}</td><td><span class="tag">${p.format}</span><span class="tag">${p.type==="建案"?esc(p.project):esc(p.topic)}</span>${p.ad?'<span class="tag">投廣告</span>':""}</td><td class="t"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title)}</a></td><td class="n">${fmtN(p.views)}</td><td class="n">${fmtN(p.reach)}</td><td class="n">${fmtN(p.eng)}</td><td class="n">${p.reach?pct((p.eng||0)/p.reach):"–"}</td><td>${p.shortlink?`<a href="${esc(p.shortlink)}" target="_blank" rel="noopener" style="color:var(--text-2)">${esc(p.shortlink.replace(/^https?:\/\/(www\.)?/,""))}</a>`:"–"}</td></tr>`).join(""):`<tr><td colspan="10" class="empty">沒有符合條件的貼文</td></tr>`)+
+   (cur.length>S.topN?`<tr><td colspan="10" class="empty"><button class="chip" id="more">顯示更多（共 ${cur.length} 篇）</button></td></tr>`:"");
+  $("tTop").onclick=e=>{const h=e.target.closest("[data-s]");if(h){S.sort=h.dataset.s;renderTop(current());return}if(e.target.id==="more"){S.topN+=30;renderTop(current())}};
+}
+
+function renderClicks(cur,prev){
+  const a=cur.filter(p=>p.clicks!=null), b=prev.filter(p=>p.clicks!=null);
+  if(!a.length){
+    const withLink=cur.filter(p=>p.shortlink).length;
+    $("clickBox").innerHTML=`<div class="warn">目前還沒有點擊資料。這個篩選條件下有 ${withLink} 篇貼文的文案含 fgrealty.tw 短網址，把短網址的點擊數填進 Google Sheet 的「短網址點擊」工作表（欄位：短網址、點擊數），或匯出 Meta 資料時加上「點擊」欄位，隔天就會出現在這裡。</div>`;return}
+  const st=x=>{const r=sum(x.filter(p=>p.reach),"reach"),c=sum(x,"clicks");return {n:x.length,c,r,rate:r?sum(x.filter(p=>p.reach),"clicks")/r:null,per:x.length?c/x.length:null}};
+  const A=st(a),B=st(b);
+  const k=[["有點擊資料的貼文",A.n,B.n,fmtN],["點擊數",A.c,B.c,fmtN],["每篇平均點擊",A.per,B.per,v=>v==null?"–":v.toFixed(1)],["點擊率",A.rate,B.rate,pct]];
+  const grp=(key,labels)=>labels.map(l=>{const x=a.filter(p=>p[key]===l);const t=st(x);return x.length?`<tr><td>${key==="platform"?`<span class="pdot" style="background:${platColor(l)}"></span>`:""}${esc(l)}</td><td class="n">${t.n}</td><td class="n">${fmtN(t.c)}</td><td class="n">${t.per.toFixed(1)}</td><td class="n">${pct(t.rate)}</td></tr>`:""}).join("");
+  const key={clicks:p=>p.clicks||0,rate:p=>p.reach?(p.clicks||0)/p.reach:-1};
+  const top=a.slice().sort((x,y)=>key[S.csort](y)-key[S.csort](x)).slice(0,15);
+  const head=`<tr><th>分組</th><th class="n">篇數</th><th class="n">點擊數</th><th class="n">每篇平均</th><th class="n">點擊率</th></tr>`;
+  $("clickBox").innerHTML=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)">${k.map(([l,v,p,f])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${f(v)}</div>${S.yoy?`<div class="c">去年同期 ${f(p)}</div>`:""}</div>`).join("")}</div>
+   <div class="grid2" style="margin-top:12px">
+    <div class="tbl"><table>${head.replace("分組","平台")}${grp("platform",PLATS.map(x=>x[0]))}</table></div>
+    <div class="tbl"><table>${head.replace("分組","格式")}${grp("format",FMTS)}</table></div>
+    <div class="tbl"><table>${head.replace("分組","內容類型")}${grp("type",["內容行銷","建案"])}</table></div>
+    <div class="tbl"><table>${head.replace("分組","主題")}${grp("topic",[...new Set(a.map(p=>p.topic))])}</table></div>
+   </div>
+   <div class="tbl" style="margin-top:12px"><table><tr><th></th><th>日期</th><th>平台</th><th>標題</th><th class="n">觸及</th><th class="n sort${S.csort==="clicks"?" on":""}" data-cs="clicks">點擊${S.csort==="clicks"?" ▼":""}</th><th class="n sort${S.csort==="rate"?" on":""}" data-cs="rate">點擊率${S.csort==="rate"?" ▼":""}</th><th>短網址</th></tr>
+   ${top.map((p,i)=>`<tr><td class="n" style="color:var(--text-3)">${i+1}</td><td style="white-space:nowrap">${p.date}</td><td style="white-space:nowrap"><span class="pdot" style="background:${platColor(p.platform)}"></span>${p.platform}</td><td class="t"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title)}</a></td><td class="n">${fmtN(p.reach)}</td><td class="n">${fmtN(p.clicks)}</td><td class="n">${p.reach?pct(p.clicks/p.reach):"–"}</td><td>${(p.shortlinks||[]).map(l=>esc(l.replace(/^https?:\/\/(www\.)?/,""))).join("<br>")||"–"}</td></tr>`).join("")}</table></div>`;
+  $("clickBox").onclick=e=>{const h=e.target.closest("[data-cs]");if(h){S.csort=h.dataset.cs;renderClicks(current(),previous())}};
+}
+function renderWarn(){
+  const ym=D.yt_months||[];let msg="";
+  if(S.plat.has("YT")&&ym.length){
+    const need=months(S.from.slice(0,7),S.to.slice(0,7)).filter(m=>!ym.includes(m));
+    const needPrev=S.yoy?months(shiftYear(S.from,-1).slice(0,7),shiftYear(S.to,-1).slice(0,7)).filter(m=>!ym.includes(m)):[];
+    if(need.length||needPrev.length)msg=`YouTube 目前只有 ${ym[0]} 至 ${ym[ym.length-1]} 的月資料，缺少的月份不會計入 YouTube 觀看${needPrev.length?"（去年同期的 YouTube 數字因此會偏低）":""}。`;
+  }
+  if(S.yoy&&S.plat.has("IG")&&!D.posts.some(p=>p.platform==="IG"&&p.date&&p.date>=shiftYear(S.from,-1)&&p.date<=shiftYear(S.to,-1)))msg+=" 去年同期沒有 IG 資料，IG 的年增率暫不計算。";
+  $("ytWarn").innerHTML=msg?`<div class="warn">⚠ ${msg}</div>`:"";
+}
+
+function render(){
+  syncFilters();
+  const cur=current(),prev=previous();
+  renderWarn();renderKpis(cur,prev);renderClicks(cur,prev);
+  const ms=months(S.from.slice(0,7),S.to.slice(0,7));
+  chart("chViews","tipViews","lgViews",ms,byMonth(cur,"views"),byMonth(prev,"views"),"line","次");
+  chart("chPosts","tipPosts","lgPosts",ms,byMonth(cur),byMonth(prev),"bar","篇");
+  renderPlat(cur,prev);renderFmt(cur,prev);renderProj(cur,prev);renderTopic(cur);renderTop(cur);
+}
+
+function renderNotes(){
+  const src=Object.entries(D.sources||{}).map(([k,v])=>`${k} ${v} 筆`).join("、");
+  $("notes").innerHTML=[
+    `資料來源：自媒體 Google Sheet（${src}）。每天台灣時間早上 6 點自動更新，最近一次：${D.generated_at}。`,
+    `FB、IG 的觀看、觸及、互動是每篇貼文<b>截至匯出日的累計數字</b>，依「發布日期」歸到月份。去年的貼文累積時間比較長，對比去年同期時，最近一兩個月的數字會偏低，屬正常現象。`,
+    `YouTube 觀看是把每支影片各月匯出的觀看加總，同樣依影片發布日期歸月；舊影片在本期的殘餘觀看不計入，避免把多年前的影片算成本期成效。`,
+    `觸及人數：FB 為「瀏覽人數」，IG 為「觸及人數」。互動數：FB 為匯出的「互動次數」，IG 為按讚＋留言＋分享＋儲存。YouTube、TikTok 不計入觸及與互動。`,
+    `Meta 匯出的時間是美國太平洋時間，已換算成台灣時間再分月。`,
+    `投廣告判斷：IG 的瀏覽次數 ÷ 觸及人數 ≥ 5，或 FB 的觸及人數 ≥ 該平台觸及中位數的 20 倍，判定為投廣告，預設排除。判斷錯的貼文到 Google Sheet「分類修正」的「是否投廣告」欄填「是」或「否」。`,
+    `內容類型、建案、主題都是依文案關鍵字自動判斷。判斷錯的貼文請到 Google Sheet 的「分類修正」填寫正確分類，隔天會更新。`
+  ].map(t=>`<li>${t}</li>`).join("");
+}
+
+async function load(){
+  for(const u of DATA_URLS){
+    try{const r=await fetch(u+(u.startsWith("http")?"?t="+Date.now():""),{cache:"no-store"});if(r.ok){return await r.json()}}catch(e){}
+  }
+  throw new Error("無法載入資料");
+}
+load().then(d=>{D=d;$("updated").textContent=`資料更新：${d.generated_at}`;buildFilters();renderNotes();render()})
+  .catch(e=>{$("updated").textContent="資料載入失敗，請確認 data/posts.json 已產生";console.error(e)});
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>D&&render());
+</script>
+</body>
+</html>
