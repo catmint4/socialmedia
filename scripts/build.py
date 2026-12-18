@@ -12,7 +12,7 @@ import pandas as pd
 PT, TW = ZoneInfo("America/Los_Angeles"), ZoneInfo("Asia/Taipei")
 SHORT_SEC = 60  # 短影音上限（秒）
 AD_IG_RATIO = 5   # IG：瀏覽次數 ÷ 觸及人數 ≥ 此值，判定為投廣告
-AD_REACH_X = 20   # 觸及人數 ≥ 該平台觸及中位數的幾倍，判定為投廣告（FB）
+AD_REACH_X = 10   # 觸及人數 ≥ 該平台觸及中位數的幾倍，判定為投廣告（FB）
 
 DEFAULT_TOPICS = {  # 主題關鍵字；可在「分類規則」用 規則=主題 的列覆蓋
     "稅務與繼承": "繼承|遺產|贈與|節稅|稅|信託|遺囑",
@@ -263,12 +263,13 @@ def main():
         click_src = "匯出檔" if clicks is not None else None
         if clicks is None and sl_clicks:
             clicks, click_src = sum(sl_clicks), "短網址"
+        ad_fix = None
         fx = fixes.get(r["key"])
         if fx is not None:
             if yes(fx.get("是否投廣告")):
-                ad = True
+                ad, ad_fix = True, True
             elif no(fx.get("是否投廣告")):
-                ad = False
+                ad, ad_fix = False, False
             ctype = s(fx.get("內容類型（內容行銷／建案）")) or ctype
             proj = s(fx.get("建案名稱")) or (proj if ctype == "建案" else "")
             topic = s(fx.get("主題")) or topic
@@ -281,7 +282,7 @@ def main():
             "views": r["views"], "reach": r["reach"], "eng": r["eng"], "follows": r["follows"],
             "shares": r["shares"], "saves": r["saves"], "watch_hours": r["watch_hours"],
             "shortlink": links[0] if links else None, "shortlinks": links,
-            "clicks": clicks, "click_src": click_src, "ad": ad,
+            "clicks": clicks, "click_src": click_src, "ad": ad, "ad_fix": ad_fix,
             "yt_months": r.get("months"),
         })
     posts.sort(key=lambda p: p["date"] or "", reverse=True)
